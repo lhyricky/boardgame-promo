@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>《土客械鬥：圍村風雲》— 二人對決策略戰棋</title>
+  <style>
+    :root {
+      --bg: #f5efe0;
+      --dark: #2b1d14;
+      --red: #b83a2e;
+      --blue: #2f5d8a;
+      --gold: #c9a227;
+      --text: #3a2e24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Serif HK", "思源宋體", "Songti TC", serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(180deg, #efe4cc 0%, #f5efe0 100%);
+      text-align: center;
+      padding: 60px 24px 40px;
+      border-bottom: 3px solid var(--gold);
+    }
+
+    .hero img.hero-img {
+      max-width: 720px;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(43, 29, 20, 0.25);
+      margin-bottom: 28px;
+    }
+
+    .hero h1 {
+      font-size: 2.6rem;
+      color: var(--dark);
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+    }
+
+    .hero h2 {
+      font-size: 1.2rem;
+      color: var(--red);
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    .hero p.tagline {
+      font-size: 1.05rem;
+      color: #5a4636;
+      margin-bottom: 24px;
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 28px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #962e24;
+    }
+
+    .btn-secondary {
+      background: var(--gold);
+      color: var(--dark);
+    }
+
+    .btn-secondary:hover {
+      background: #b08d1f;
+    }
+
+    /* Section */
+    section {
+      padding: 56px 0;
+    }
+
+    section h2.section-title {
+      font-size: 1.8rem;
+      color: var(--red);
+      text-align: center;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+
+    section p.section-sub {
+      text-align: center;
+      color: #6b5a48;
+      margin-bottom: 32px;
+    }
+
+    /* Video */
+    .video-wrap {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(43, 29, 20, 0.2);
+      background: #000;
+    }
+
+    .video-wrap iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: #fffaf0;
+      border: 1px solid #e0d2b8;
+      border-radius: 12px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(43, 29, 20, 0.06);
+    }
+
+    .feature-card .icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .feature-card h3 {
+      color: var(--red);
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 0.92rem;
+      color: #5a4636;
+    }
+
+    .components-img {
+      width: 100%;
+      max-width: 560px;
+      display: block;
+      margin: 0 auto 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(43, 29, 20, 0.18);
+    }
+
+    .components-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      list-style: none;
+    }
+
+    .components-list li {
+      background: #fffaf0;
+      border-left: 4px solid var(--gold);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    /* Flow */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .flow-step {
+      background: #fffaf0;
+      border: 1px solid #e0d2b8;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .flow-step .num {
+      display: inline-block;
+      width: 32px;
+      height: 32px;
+      line-height: 32px;
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .flow-step h4 {
+      color: var(--dark);
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .flow-step p {
+      font-size: 0.88rem;
+      color: #5a4636;
+    }
+
+    /* Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 18px;
+    }
+
+    .cards-grid img {
+      width: 100%;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(43, 29, 20, 0.15);
+    }
+
+    /* Info */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      text-align: center;
+    }
+
+    .info-box {
+      background: var(--dark);
+      color: #f5efe0;
+      border-radius: 12px;
+      padding: 20px 12px;
+    }
+
+    .info-box .label {
+      font-size: 0.85rem;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+
+    .info-box .value {
+      font-size: 1.3rem;
+      font-weight: bold;
+      margin-top: 6px;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--dark);
+      color: #d8cbb8;
+      text-align: center;
+      padding: 36px 24px;
+      font-size: 0.9rem;
+    }
+
+    footer a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    .btn-play {
+      background: #2f5d8a;
+      color: #fff;
+    }
+
+    .btn-play:hover {
+      background: #244a6e;
+    }
+
+    @media (max-width: 600px) {
+      .hero h1 {
+        font-size: 1.8rem;
+      }
+
+      .hero h2 {
+        font-size: 1rem;
+      }
+
+      section h2.section-title {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <!-- HERO IMAGE: 請換成你嘅遊戲盒封面大圖 -->
+    <img class="hero-img" src="Cover.png" alt="《土客械鬥：圍村風雲》遊戲盒封面">
+    <h1>《土客械鬥：圍村風雲》</h1>
+    <h2>二人對決策略戰棋</h2>
+    <p class="tagline">透過極度緊絀的糧食管理、陣地封鎖與軍團調動，攻陷敵方主城。</p>
+    <div class="cta-buttons">
+      <a class="btn btn-primary" href="#promo">觀看宣傳片</a>
+      <a class="btn btn-secondary" href="#gameplay">了解玩法</a>
+      <a class="btn btn-play" href="mygame-20261215.html" target="_blank">立即試玩</a>
+    </div>
+  </header>
+
+  <!-- ================= 宣傳片 ================= -->
+  <section id="promo">
+    <div class="container">
+      <h2 class="section-title">官方宣傳片</h2>
+      <p class="section-sub">30 秒認識《土客械鬥：圍村風雲》</p>
+      <!-- PROMO VIDEO EMBED: 請換成你嘅宣傳片 YouTube ID -->
+      <div class="video-wrap">
+        <iframe src="https://www.youtube.com/embed/YOUR_PROMO_VIDEO_ID" title="官方宣傳片" allowfullscreen
+          loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
+
+
+  <!-- ================= 遊戲亮點 ================= -->
+  <section style="background:#efe4cc;">
+    <div class="container">
+      <h2 class="section-title">遊戲亮點</h2>
+      <p class="section-sub">極度緊絀的資源管理 × 正面交鋒的擲骰對決</p>
+      <!-- FEATURE IMAGE: 可選，放一張 gameplay 截圖或插畫 -->
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="icon">⚔️</span>
+          <h3>Risk 式擲骰戰鬥</h3>
+          <p>民壯戰力 1、武勇戰力 2，每邊擲 1 粒十面骰，加上衝鋒加成，一擲定生死。</p>
+        </div>
+        <div class="feature-card">
+          <span class="icon">🌾</span>
+          <h3>極限糧食管理</h3>
+          <p>每回合必須為場上每個士兵支付 1 糧食。糧食不足，必須自行選擇遣散士兵。</p>
+        </div>
+        <div class="feature-card">
+          <span class="icon">🎲</span>
+          <h3>36 格隨機地圖</h3>
+          <p>6×6 六角形地圖，主城、農田、金礦、荒地隨機鋪設，每局戰局都截然不同。</p>
+        </div>
+        <div class="feature-card">
+          <span class="icon">🃏</span>
+          <h3>12 張事件卡</h3>
+          <p>大豐收、暴雨、農曆新年、鴉片氾濫等突發事件，每回合天翻地覆。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 組件展示 ================= -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">遊戲組件</h2>
+      <p class="section-sub">一套完整、可立即遊玩的策略戰棋</p>
+      <!-- COMPONENTS PHOTO: 請換成你嘅全體組件大合照 -->
+      <img class="components-img" src="Components.jpg" alt="遊戲組件大合照">
+      <ul class="components-list">
+        <li>36 塊六角形地圖板塊</li>
+        <li>2 個主城（紅／藍）</li>
+        <li>12 塊農田、4 塊金礦、18 塊荒地</li>
+        <li>36 個兵種 Token（民壯／武勇）</li>
+        <li>60 個資源 Token（30 糧食 + 30 金錢）</li>
+        <li>12 張事件卡</li>
+        <li>2 粒十面骰（D10）</li>
+        <li>2 本遊戲說明書</li>
+        <li>1 個遊戲盒</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 玩法影片 ================= -->
+  <section id="gameplay" style="background:#efe4cc;">
+    <div class="container">
+      <h2 class="section-title">玩法教學</h2>
+      <p class="section-sub">完整規則與實戰示範</p>
+      <!-- GAMEPLAY VIDEO EMBED: 請換成你嘅玩法影片 YouTube ID -->
+      <div class="video-wrap">
+        <iframe src="https://www.youtube.com/embed/YOUR_GAMEPLAY_VIDEO_ID" title="玩法教學" allowfullscreen
+          loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 回合流程 ================= -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">回合流程</h2>
+      <p class="section-sub">第二回合起，每個新回合均按以下順序結算</p>
+      <!-- FLOWCHART IMAGE: 可選，放你說明書嘅流程圖 -->
+      <div class="flow-grid">
+        <div class="flow-step">
+          <span class="num">1</span>
+          <h4>地塊收成</h4>
+          <p>資源格或相鄰 6 格有兵，即獲產出（1 糧 / 1 金）。</p>
+        </div>
+        <div class="flow-step">
+          <span class="num">2</span>
+          <h4>繳交糧食</h4>
+          <p>每名士兵付 1 糧。若不足，強制裁員（玩家自選）。</p>
+        </div>
+        <div class="flow-step">
+          <span class="num">3</span>
+          <h4>選擇補給</h4>
+          <p>雙方各選一項額外資源：2 糧 / 1 糧 1 金 / 2 金。</p>
+        </div>
+        <div class="flow-step">
+          <span class="num">4</span>
+          <h4>抽取事件卡</h4>
+          <p>抽一張，即時結算效果。</p>
+        </div>
+        <div class="flow-step">
+          <span class="num">5</span>
+          <h4>行動階段</h4>
+          <p>P1 → P2，各有 3 次軍團移動機會。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 事件卡展示 ================= -->
+  <section style="background:#efe4cc;">
+    <div class="container">
+      <h2 class="section-title">事件卡</h2>
+      <p class="section-sub">12 張突發事件，每回合都可能天翻地覆</p>
+      <!-- EVENT CARD IMAGES: 請換成你嘅事件卡圖片 -->
+      <div class="cards-grid">
+        <img src="event-harvest.png" alt="大豐收">
+        <img src="event-newyear.png" alt="農曆新年">
+        <img src="event-tax.png" alt="納稅">
+        <img src="event-rain.png" alt="暴雨">
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 勝利條件 ================= -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">勝利條件</h2>
+      <p class="section-sub">達成任一即勝</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="icon">🏯</span>
+          <h3>破城勝利</h3>
+          <p>攻佔敵方主城格，即刻獲勝。</p>
+        </div>
+        <div class="feature-card">
+          <span class="icon">🏆</span>
+          <h3>計分決勝</h3>
+          <p>若遊戲結束（建議最少 10 回合）仍未破城，則計算總分：武勇 3 分、民壯 1 分、每 1 單位糧食或金錢各 1 分。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 遊戲資訊 ================= -->
+  <section style="background:#efe4cc;">
+    <div class="container">
+      <h2 class="section-title">遊戲資訊</h2>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="label">遊戲人數</div>
+          <div class="value">2 人對決</div>
+        </div>
+        <div class="info-box">
+          <div class="label">遊戲時長</div>
+          <div class="value">20–30 分鐘</div>
+        </div>
+        <div class="info-box">
+          <div class="label">適合年齡</div>
+          <div class="value">9 歲以上</div>
+        </div>
+        <div class="info-box">
+          <div class="label">遊戲類型</div>
+          <div class="value">策略戰棋</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 設計理念 ================= -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">設計理念</h2>
+      <p class="section-sub">將歷史衝突轉化為緊湊的桌遊體驗</p>
+      <!-- DESIGN IMAGE: 可選，放你嘅封面插畫或角色圖 -->
+      <img class="components-img" src="DesignPriciples.jpg" alt="設計理念插畫">
+      <p style="max-width:760px; margin:0 auto; text-align:center; color:#5a4636;">
+        本遊戲靈感源自古代中國南方圍村的土客宗族衝突。農田與金礦代表維繫鄉村的農業與經濟命脈，民壯與武勇區分日常村莊守衛與精銳戰士。季節與社區事件——如豐收、墟期、農曆新年停戰——進一步將戰術衝突置於可辨識的文化背景之中。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer>
+    <p>《土客械鬥：圍村風雲》Battle: Village Siege — 二人對決策略戰棋</p>
+    <p style="margin-top:8px;">
+      聯絡我們：<a href="mailto:your@email.com">info@stepsdiary.cc</a> ｜
+      <a href="ChineseManual.pdf" target="_blank">下載說明書 PDF</a>
+    </p>
+    <p style="margin-top:16px; font-size:0.8rem; color:#8a7a66;">© 2026 Ricky Lam. All rights reserved.</p>
+  </footer>
+
+</body>
+
+</html>

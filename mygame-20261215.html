@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <title>土客械鬥 - 策略棋盤版 (進階規則版)</title>
+    <style>
+        body {
+            background-color: #d8f3dc;
+            margin: 0;
+            font-family: sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 畫面上方的常駐資訊大橫幅（事件 + 募兵通知，永遠保留不消失） */
+        #main-event-banner {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.9);
+            color: #ffcc00;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+            border: 2px solid #ffcc00;
+            text-align: center;
+            z-index: 1000;
+            width: 75%;
+            max-width: 650px;
+            line-height: 1.5;
+        }
+
+        .banner-recruit {
+            color: #4ade80;
+            font-size: 13px;
+            margin-top: 4px;
+            border-top: 1px dashed #555;
+            padding-top: 4px;
+        }
+
+        #famine-panel {
+            width: 320px;
+            background: #2b2d42;
+            color: #ffffff;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            box-shadow: 4px 0 16px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+            overflow-y: auto;
+            border-right: 4px solid #ff6b6b;
+            transition: border-color 0.3s ease;
+        }
+
+        #board-panel {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        svg {
+            display: block;
+            overflow: visible;
+        }
+
+        .hex {
+            stroke: #111111;
+            stroke-width: 2.5px;
+            transition: fill 0.2s, stroke-width 0.2s;
+            cursor: pointer;
+        }
+
+        .hex:hover {
+            stroke-width: 4px;
+        }
+
+        .hex-coord {
+            font-size: 8px;
+            fill: #555555;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .hex-label {
+            font-size: 9px;
+            fill: #333333;
+            text-anchor: middle;
+            pointer-events: none;
+            font-weight: bold;
+        }
+
+        .unit-text {
+            font-size: 8.5px;
+            font-weight: bold;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .control-token {
+            font-size: 8px;
+            font-weight: bold;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .highlight-dot {
+            pointer-events: none;
+            fill: rgba(43, 238, 143, 0.7);
+            stroke: #1b4332;
+            stroke-width: 2px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                r: 10px;
+                opacity: 0.7;
+            }
+
+            50% {
+                r: 14px;
+                opacity: 1;
+            }
+
+            100% {
+                r: 10px;
+                opacity: 0.7;
+            }
+        }
+
+        #ui-panel {
+            width: 380px;
+            background: #2b2d42;
+            color: #ffffff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 16px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #ffb703;
+            font-size: 1.4rem;
+            text-align: center;
+        }
+
+        .section {
+            background: #3a3d5c;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .section h3 {
+            margin: 0 0 6px 0;
+            font-size: 0.95rem;
+            color: #8ecae6;
+            border-bottom: 1px solid #4a4e75;
+            padding-bottom: 4px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+        }
+
+        .players-status {
+            display: flex;
+            gap: 8px;
+        }
+
+        .player-box {
+            flex: 1;
+            background: #232538;
+            padding: 8px;
+            border-radius: 6px;
+            border-left: 4px solid #fff;
+        }
+
+        .player-box.p1 {
+            border-left-color: #ff9999;
+        }
+
+        .player-box.p2 {
+            border-left-color: #70a1ff;
+        }
+
+        button {
+            background: #fb8500;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 6px;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+        }
+
+        button:hover {
+            background: #ffb703;
+            color: #000;
+        }
+
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            color: #ccc;
+        }
+
+        #log-box {
+            background: #1b1c28;
+            border: 1px solid #4a4e75;
+            border-radius: 6px;
+            padding: 6px;
+            height: 100px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: #adb5bd;
+        }
+
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background: #2b2d42;
+            padding: 25px;
+            border-radius: 12px;
+            width: 480px;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 2px solid #ffb703;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h3 {
+            color: #ffb703;
+            margin-top: 0;
+            text-align: center;
+        }
+
+        .slider-container {
+            margin: 12px 0;
+        }
+
+        .slider-container label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .famine-unit-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1b1c28;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            border: 1px solid #4a4e75;
+            font-size: 0.85rem;
+        }
+
+        .battle-sides {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+        }
+
+        .side {
+            width: 47%;
+            background: #1b1c28;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #4a4e75;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .side h4 {
+            margin: 0 0 8px 0;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 大螢幕當眼位置的常駐資訊橫幅 (永遠顯示不消失) -->
+    <div id="main-event-banner">
+        <div id="banner-event-text">🔥 當前狀態：遊戲開始，請進行部署！</div>
+        <div id="banner-recruit-text" class="banner-recruit">🛡️ 募兵動態：暫無新招募紀錄</div>
+    </div>
+
+    <!-- 左側糧荒專用面板 -->
+    <div id="famine-panel">
+        <h2 id="famine-title" style="color: #ff6b6b; font-size: 1.2rem;">⚠️ 糧荒危機！</h2>
+        <p id="famine-desc" style="font-size: 0.85rem; color: #ffadad; line-height: 1.4; margin-bottom: 10px;"></p>
+        <div style="font-size: 0.8rem; color: #adb5bd; margin-bottom: 6px;">請點擊遣散對應士兵：</div>
+        <div id="famine-list" style="flex: 1; overflow-y: auto; max-height: calc(100vh - 160px);"></div>
+    </div>
+
+    <div id="board-panel">
+        <svg width="750" height="580" viewBox="0 0 750 580">
+            <g id="hex-grid" transform="translate(40, 30)">
+                <!-- 36格將由 JS 動態生成 -->
+            </g>
+        </svg>
+    </div>
+
+    <div id="ui-panel">
+        <h2>土客械鬥</h2>
+
+        <div class="section">
+            <h3>遊戲進度與雙方狀態</h3>
+            <div style="margin-bottom: 6px; font-size: 0.95rem; text-align: center; color: #ffb703;">
+                <strong id="game-round-label">第 1 回合 (Round 1)</strong>
+            </div>
+            <div class="players-status">
+                <div class="player-box p1">
+                    <strong style="color:#ff9999;">P1 (客家)</strong>
+                    <div class="stat-row"><span>糧食:</span> <span id="p1-food">4</span></div>
+                    <div class="stat-row"><span>金錢:</span> <span id="p1-gold">3</span></div>
+                    <div class="stat-row"><span>兵力:</span> <span id="p1-units">2/12</span></div>
+                </div>
+                <div class="player-box p2">
+                    <strong style="color:#70a1ff;">P2 (圍頭)</strong>
+                    <div class="stat-row"><span>糧食:</span> <span id="p2-food">4</span></div>
+                    <div class="stat-row"><span>金錢:</span> <span id="p2-gold">3</span></div>
+                    <div class="stat-row"><span>兵力:</span> <span id="p2-units">2/12</span></div>
+                </div>
+            </div>
+            <div style="margin-top: 8px; font-size: 0.9rem; text-align: center; color: #8ecae6;">
+                <strong id="current-player-turn">當前行動: 玩家 1 (客家)</strong> | 剩餘行動點: <span id="action-points">3</span>
+            </div>
+        </div>
+
+        <div class="section" id="action-section">
+            <h3>招募軍力 (直接放入主城)</h3>
+            <div style="font-size: 0.8rem; color: #adb5bd; margin-bottom: 6px;">直接點擊即可招募新兵至己方主城：</div>
+            <button onclick="recruitUnit('mizhuang')">招募 民壯 (造價: 1金, 維持: 1糧)</button>
+            <button id="btn-recruit-wuyong" onclick="recruitUnit('wuyong')">招募 武勇 (造價: 3金, 維持: 1糧)</button>
+        </div>
+
+        <div class="section">
+            <h3>回合控制</h3>
+            <button onclick="endTurn()" style="background: #219ebc;">結束本回合行動</button>
+        </div>
+
+        <div class="section" style="flex: 1; display: flex; flex-direction: column;">
+            <h3>戰報 / 系統訊息</h3>
+            <div id="log-box">遊戲開始！地塊已按要求設定固定農田與荒地。<br></div>
+        </div>
+    </div>
+
+    <!-- 彈出式視窗容器 (平時預設 display: none，確保絕對不灰化棋盤) -->
+    <div id="modal-overlay">
+        <!-- 開局協議回合設定 Modal -->
+        <div class="modal-content" id="setup-modal" style="display:block;">
+            <h3>📜 開局設定：協議回合數</h3>
+            <p style="font-size: 0.9rem; text-align: center; color: #adb5bd;">
+                請輸入雙方協議的回合數（必須為 10 或以上）。<br>
+                回合結束後仍未破城，將進行計分決勝。
+            </p>
+            <div style="margin: 15px 0;">
+                <input type="number" id="agreed-rounds-input" min="10" value="10"
+                    style="width: 100%; padding: 10px; font-size: 1rem; border-radius: 6px; border: 1px solid #4a4e75; background: #1b1c28; color: #fff;">
+            </div>
+            <div id="setup-error" style="color: #ff6b6b; font-size: 0.85rem; text-align: center; min-height: 20px;">
+            </div>
+            <button onclick="confirmAgreedRounds()"
+                style="background: #2a9d8f; padding: 12px; font-size: 1rem; margin-top: 10px;">
+                ✅ 開始遊戲
+            </button>
+        </div>
+
+        <!-- 分拆移動視窗 -->
+        <div class="modal-content" id="split-modal" style="display:none;">
+            <h3>軍團移動與兵力分拆</h3>
+            <p id="split-desc" style="font-size: 0.9rem; text-align: center; color: #adb5bd;"></p>
+            <div class="slider-container">
+                <label><span>移動民壯數量:</span> <span id="val-mizhuang">0</span></label>
+                <input type="range" id="range-mizhuang" min="0" max="0" value="0" oninput="updateSliderText()">
+            </div>
+            <div class="slider-container">
+                <label><span>移動武勇數量:</span> <span id="val-wuyong">0</span></label>
+                <input type="range" id="range-wuyong" min="0" max="0" value="0" oninput="updateSliderText()">
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 15px;">
+                <button onclick="confirmSplitMove()" style="background: #219ebc; flex: 1;">確認移動</button>
+                <button onclick="closeModal()" style="background: #6c757d; flex: 1;">取消</button>
+            </div>
+        </div>
+
+        <!-- 資源自主選擇視窗 (第二局開始) -->
+        <div class="modal-content" id="resource-choice-modal" style="display:none;">
+            <h3 id="resource-choice-title">🌾 選擇本局額外基礎資源</h3>
+            <p id="resource-choice-desc"
+                style="font-size: 0.9rem; text-align: center; color: #adb5bd; margin-bottom: 20px;"></p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button onclick="selectResourceChoice('2food')"
+                    style="background: #2a9d8f; padding: 12px; font-size: 1rem;">📦 選擇 2 糧食</button>
+                <button onclick="selectResourceChoice('1f1g')"
+                    style="background: #e9c46a; color: #000; padding: 12px; font-size: 1rem;">⚖️ 選擇 1 糧食 + 1 金錢</button>
+                <button onclick="selectResourceChoice('2gold')"
+                    style="background: #f4a261; padding: 12px; font-size: 1rem;">💰 選擇 2 金錢</button>
+            </div>
+        </div>
+
+        <!-- D10 戰鬥視窗 -->
+        <div class="modal-content" id="combat-modal" style="display:none;">
+            <h3>⚔️ 陣地戰交鋒 (D10 決戰)</h3>
+            <div class="round-indicator" id="combat-round-indicator"
+                style="font-size: 13px; color: #ffb703; text-align: center; margin-bottom: 8px;">當前回合：第 1 輪</div>
+
+            <div class="battle-sides">
+                <div class="side" style="border-left: 4px solid #d9534f;">
+                    <h4 style="color: #d9534f;">攻擊方</h4>
+                    <p>• 武勇: <span id="atkWuYong">0</span> 隻</p>
+                    <p>• 民壯: <span id="atkMinZhuang">0</span> 隻</p>
+                    <p>• 兵力加權: <strong><span id="atkWeight">0</span></strong></p>
+                    <p>• 武勇進攻加成: <strong><span id="atkChargeMod">+0</span></strong></p>
+                    <p>• 主城固守: <strong><span id="atkBaseBuff">0</span></strong></p>
+                    <hr style="border-color:#4a4e75;">
+                    <p>🎲 D10: <span id="atkDice">-</span></p>
+                    <p style="font-size: 15px;"><strong>總分: <span id="atkTotal">-</span></strong></p>
+                </div>
+
+                <div class="side" style="border-left: 4px solid #0275d8;">
+                    <h4 style="color: #0275d8;">防守方 (無得退)</h4>
+                    <p>• 武勇: <span id="defWuYong">0</span> 隻</p>
+                    <p>• 民壯: <span id="defMinZhuang">0</span> 隻</p>
+                    <p>• 兵力加權: <strong><span id="defWeight">0</span></strong></p>
+                    <p>• 主城固守: <strong><span id="defBaseBuff">0</span></strong></p>
+                    <hr style="border-color:#4a4e75;">
+                    <p>🎲 D10: <span id="defDice">-</span></p>
+                    <p style="font-size: 15px;"><strong>總分: <span id="defTotal">-</span></strong></p>
+                </div>
+            </div>
+
+            <div id="combat-result"
+                style="font-size: 14px; font-weight: bold; margin: 10px 0; color: #fff; min-height: 40px; text-align: center;">
+                首次相遇，請點擊按鈕進行本輪擲骰！</div>
+
+            <div id="combat-button-area">
+                <button id="btn-roll-dice" onclick="executeManualD10Roll()"
+                    style="background: #e76f51; font-size: 1rem; padding: 10px;">🎲 撳一下擲 D10 骰</button>
+            </div>
+
+            <div style="text-align: center;">
+                <button id="btn-close-combat" onclick="closeCombatModal()"
+                    style="background: #219ebc; display:none; margin-top: 10px; width: auto; padding: 8px 20px;">完成結算，返回戰局</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 更新頂部常駐事件與募兵通知 Banner
+        function updateEventBanner(text) {
+            document.getElementById('banner-event-text').innerHTML = `🔥 ${text}`;
+        }
+
+        function updateRecruitBanner(text) {
+            document.getElementById('banner-recruit-text').innerHTML = `🛡️ 募兵動態：${text}`;
+        }
+
+        function logMessage(msg) {
+            var box = document.getElementById('log-box');
+            box.innerHTML += '&gt; ' + msg + '<br>';
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // ==================== 12 張土客械鬥主題事件卡 ====================
+        var currentRoundEffects = {
+            actionPointMod: 0,
+            maxMoveRange: 2,
+            noCombat: false,
+            wuyongDiscount: 0,
+            noRecruit: false
+        };
+
+        const gameEventCards = [
+            {
+                name: "大豐收",
+                text: "【本回合事件：大豐收】天時雨水調順，稻作大熟！所有角色只要控制農田，玩家自動獲得 +2 糧食獎勵！",
+                action: function (players) {
+                    [1, 2].forEach(function (pId) {
+                        var count = 0;
+                        boardLayout.forEach(function (cell, idx) {
+                            if (cell.type === 'farm' && getResourceControl(idx, pId)) count++;
+                        });
+                        if (count > 0) {
+                            players[pId].food += 2;
+                            logMessage("【事件 - 大豐收】P" + pId + " 因控制農田獲得額外 +2 糧食！");
+                        }
+                    });
+                }
+            },
+            {
+                name: "暴雨",
+                text: "【本回合事件：暴雨】山泥傾瀉、田徑泥濘難行！本回合所有玩家行動點減 1，且軍團移動最多 1 格！",
+                action: function (players) {
+                    currentRoundEffects.actionPointMod = -1;
+                    currentRoundEffects.maxMoveRange = 1;
+                }
+            },
+            {
+                name: "墟期開市",
+                text: "【本回合事件：墟期開市】各鄉墟市熱鬧，武館招兵買馬！本回合武勇招募費用減少 1 金（變為 2 金）。",
+                action: function (players) {
+                    currentRoundEffects.wuyongDiscount = 1;
+                    updateWuyongButtonText();
+                }
+            },
+            {
+                name: "農曆新年",
+                text: "【本回合事件：農曆新年】客圍兩家暫息刀兵、拜年敬老！本回合嚴禁發動戰鬥（禁止開片）。",
+                action: function (players) {
+                    currentRoundEffects.noCombat = true;
+                }
+            },
+            {
+                name: "太平清醮",
+                text: "【本回合事件：太平清醮】神功戲起、酬神祈福！主城免費增添一個「民壯」增添鄉村香火！",
+                action: function (players) {
+                    [1, 2].forEach(function (pId) {
+                        var totalUnits = boardLayout.reduce(function (acc, c) {return acc + c.units.filter(function (u) {return u.player === pId;}).length;}, 0);
+                        if (totalUnits < 12) {
+                            var baseIdx = boardLayout.findIndex(function (c) {return c.type === 'base' && c.owner === pId;});
+                            if (baseIdx !== -1 && boardLayout[baseIdx].units.length < 3) {
+                                boardLayout[baseIdx].units.push({type: 'mizhuang', player: pId});
+                                logMessage("【事件 - 太平清醮】P" + pId + " 主城免費增添 1 名「民壯」！");
+                            }
+                        }
+                    });
+                }
+            },
+            {
+                name: "饋贈",
+                text: "【本回合事件：饋贈】富商蒞臨捐資辦學！所有玩家即時增加 2 金錢放進庫存。",
+                action: function (players) {
+                    players[1].gold += 2;
+                    players[2].gold += 2;
+                }
+            },
+            {
+                name: "納稅",
+                text: "【本回合事件：納稅】官府派員催收田賦！所有玩家庫存減少 1 金錢作爲稅項。",
+                action: function (players) {
+                    players[1].gold = Math.max(0, players[1].gold - 1);
+                    players[2].gold = Math.max(0, players[2].gold - 1);
+                }
+            },
+            {
+                name: "鴉片氾濫",
+                text: "【本回合事件：鴉片氾濫】壯丁沉迷煙土精神萎靡！本回合不可招募新兵。",
+                action: function (players) {
+                    currentRoundEffects.noRecruit = true;
+                }
+            },
+            {
+                name: "風平浪靜",
+                text: "【本回合事件：風平浪靜】天下太平，鄉里間息事寧人。本回合照常運作、按部就班發展經濟。",
+                action: function (players) { }
+            },
+            {
+                name: "鄉約協防",
+                text: "【本回合事件：鄉約協防】鄉約會議商討團練！所有玩家本回合額外獲得 +1 行動點。",
+                action: function (players) {
+                    currentRoundEffects.actionPointMod = 1;
+                }
+            }
+        ];
+
+        function updateWuyongButtonText() {
+            var cost = 3 - currentRoundEffects.wuyongDiscount;
+            document.getElementById('btn-recruit-wuyong').innerText = '招募 武勇 (造價: ' + cost + '金, 維持: 1糧)';
+        }
+
+        function triggerRoundEventCard(players, onCompleteCallback) {
+            currentRoundEffects = {actionPointMod: 0, maxMoveRange: 2, noCombat: false, wuyongDiscount: 0, noRecruit: false};
+            updateWuyongButtonText();
+
+            var randomEvent = gameEventCards[Math.floor(Math.random() * gameEventCards.length)];
+            randomEvent.action(players);
+
+            remainingActions = 3 + currentRoundEffects.actionPointMod;
+
+            updateEventBanner(randomEvent.text);
+            logMessage(randomEvent.text);
+
+            if (onCompleteCallback) {
+                onCompleteCallback();
+            }
+        }
+
+        // ==================== 主遊戲棋盤與地塊生成 ====================
+        const coords = [];
+        const files = ['A', 'B', 'C', 'D', 'E', 'F'];
+        for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 6; c++) {
+                coords.push(files[c] + (r + 1));
+            }
+        }
+
+        var boardLayout = [];
+
+
+        function confirmAgreedRounds() {
+            var input = document.getElementById('agreed-rounds-input').value;
+            var n = parseInt(input, 10);
+            var err = document.getElementById('setup-error');
+
+            if (isNaN(n) || n < 10) {
+                err.innerText = '⚠️ 回合數必須為 10 或以上！';
+                return;
+            }
+
+            agreedRounds = n;
+            err.innerText = '';
+
+            // 關閉 setup modal，顯示棋盤
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('setup-modal').style.display = 'none';
+
+            logMessage('📜 協議回合數：' + agreedRounds + ' 回合。');
+            renderBoard();
+        }
+
+        function initGameMap() {
+            for (let i = 0; i < 36; i++) {
+                boardLayout.push({id: i, coord: coords[i], type: 'waste', owner: 0, units: []});
+            }
+
+            boardLayout[30].type = 'base';
+            boardLayout[30].owner = 1;
+            boardLayout[30].units = [{type: 'mizhuang', player: 1}, {type: 'mizhuang', player: 1}];
+
+            boardLayout[5].type = 'base';
+            boardLayout[5].owner = 2;
+            boardLayout[5].units = [{type: 'mizhuang', player: 2}, {type: 'mizhuang', player: 2}];
+
+            var fixedFarmCoords = ['E1', 'F2', 'A5', 'B6'];
+            var fixedWasteCoords = ['B5', 'E2'];
+
+            fixedFarmCoords.forEach(function (coordStr) {
+                var idx = coords.indexOf(coordStr);
+                if (idx !== -1) boardLayout[idx].type = 'farm';
+            });
+
+            fixedWasteCoords.forEach(function (coordStr) {
+                var idx = coords.indexOf(coordStr);
+                if (idx !== -1) boardLayout[idx].type = 'waste';
+            });
+
+            var remainingIndices = [];
+            for (let i = 0; i < 36; i++) {
+                if (i !== 30 && i !== 5) {
+                    var cName = coords[i];
+                    if (fixedFarmCoords.indexOf(cName) === -1 && fixedWasteCoords.indexOf(cName) === -1) {
+                        remainingIndices.push(i);
+                    }
+                }
+            }
+
+            shuffleArray(remainingIndices);
+
+            var farmIndices = remainingIndices.slice(0, 8);
+            var mineIndices = remainingIndices.slice(8, 12);
+            var wasteIndices = remainingIndices.slice(12);
+
+            farmIndices.forEach(function (idx) {boardLayout[idx].type = 'farm';});
+            mineIndices.forEach(function (idx) {boardLayout[idx].type = 'mine';});
+            wasteIndices.forEach(function (idx) {boardLayout[idx].type = 'waste';});
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        var players = {
+            1: {food: 4, gold: 3},
+            2: {food: 4, gold: 3}
+        };
+
+        var currentRound = 1;
+        var agreedRounds = 10; // 協議回合數，開局時由玩家輸入
+        var currentPlayer = 1;
+        var remainingActions = 3;
+        var selectedHex = null;
+        var targetHex = null;
+        var movedUnitsThisRound = {};
+
+        var colStep = 86.6;
+        var rowStep = 75;
+        var rowShifts = [0, 43.3, 0, 43.3, 0, 43.3];
+
+        function getGeometricNeighbors(idx) {
+            var neighbors = [];
+            var r1 = Math.floor(idx / 6);
+            var c1 = idx % 6;
+            var x1 = c1 * colStep + rowShifts[r1];
+            var y1 = r1 * rowStep;
+
+            boardLayout.forEach(function (cell, i) {
+                if (i === idx) return;
+                var r2 = Math.floor(i / 6);
+                var c2 = i % 6;
+                var x2 = c2 * colStep + rowShifts[r2];
+                var y2 = r2 * rowStep;
+
+                if (Math.hypot(x1 - x2, y1 - y2) < 95) {
+                    neighbors.push(i);
+                }
+            });
+            return neighbors;
+        }
+
+        function getValidMoveRange(startIdx) {
+            var limit = currentRoundEffects.maxMoveRange;
+            var reachable = {};
+            reachable[startIdx] = 0;
+            var queue = [{idx: startIdx, dist: 0}];
+
+            while (queue.length > 0) {
+                var current = queue.shift();
+                if (current.dist < limit) {
+                    var neighbors = getGeometricNeighbors(current.idx);
+                    neighbors.forEach(function (nIdx) {
+                        if (reachable[nIdx] === undefined) {
+                            reachable[nIdx] = current.dist + 1;
+                            queue.push({idx: nIdx, dist: current.dist + 1});
+                        }
+                    });
+                }
+            }
+            delete reachable[startIdx];
+            return Object.keys(reachable).map(Number);
+        }
+
+        function getResourceControl(idx, playerId) {
+            var cell = boardLayout[idx];
+            if (cell.type === 'waste' || cell.type === 'base') return false;
+
+            // 該格本身有該玩家士兵
+            if (cell.units.some(function (u) {return u.player === playerId;})) return true;
+
+            // 相鄰 6 格有該玩家士兵
+            var neighbors = getGeometricNeighbors(idx);
+            for (var i = 0; i < neighbors.length; i++) {
+                if (boardLayout[neighbors[i]].units.some(function (u) {return u.player === playerId;})) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function checkBaseCapture(cellIdx) {
+            var cell = boardLayout[cellIdx];
+            if (cell.type === 'base') {
+                var owner = cell.owner;
+                var enemyPlayer = (owner === 1) ? 2 : 1;
+
+                var defenders = cell.units.filter(function (u) {return u.player === owner;});
+                var attackers = cell.units.filter(function (u) {return u.player === enemyPlayer;});
+
+                if (defenders.length === 0 && attackers.length > 0) {
+                    alert('🚨 破城警報！玩家 ' + enemyPlayer + ' 的部隊成功攻入玩家 ' + owner + ' 的主城 (' + cell.coord + ') 且防守兵力為零！\n🎉 玩家 ' + enemyPlayer + ' 獲得遊戲最終勝利！');
+                    location.reload();
+                }
+            }
+        }
+
+        function renderBoard() {
+            var gridGroup = document.getElementById('hex-grid');
+            gridGroup.innerHTML = '';
+
+            var validMoves = selectedHex !== null ? getValidMoveRange(selectedHex) : [];
+
+            boardLayout.forEach(function (cell, idx) {
+                var r = Math.floor(idx / 6);
+                var c = idx % 6;
+                var x = c * colStep + rowShifts[r];
+                var y = r * rowStep;
+
+                var fillColor = '#ffffff';
+                if (cell.type === 'base') {
+                    fillColor = (cell.owner === 1) ? '#ff9999' : '#70a1ff';
+                } else if (cell.type === 'farm') {
+                    fillColor = '#f4f1de';
+                } else if (cell.type === 'mine') {
+                    fillColor = '#e9c46a';
+                } else if (cell.type === 'waste') {
+                    fillColor = '#e5e5e5';
+                }
+
+                if (selectedHex === idx) fillColor = '#52b788';
+
+                var html = '<g transform="translate(' + x + ', ' + y + ')" onclick="handleHexClick(' + idx + ')">' +
+                    '<polygon class="hex" points="43.3,0 86.6,25 86.6,75 43.3,100 0,75 0,25" fill="' + fillColor + '" />' +
+                    '<text class="hex-coord" x="43.3" y="12">' + cell.coord + '</text>' +
+                    '<text class="hex-label" x="43.3" y="26">' + getCellLabel(cell) + '</text>';
+
+                if (validMoves.indexOf(idx) !== -1) {
+                    html += '<circle class="highlight-dot" cx="43.3" cy="50" r="12" />';
+                }
+
+                if (cell.type === 'farm' || cell.type === 'mine') {
+                    var p1Ctrl = getResourceControl(idx, 1);
+                    var p2Ctrl = getResourceControl(idx, 2);
+                    if (p1Ctrl && p2Ctrl) html += '<text class="control-token" x="43.3" y="40" fill="#6a4c93">● 雙方控制</text>';
+                    else if (p1Ctrl) html += '<text class="control-token" x="43.3" y="40" fill="#d90429">● P1控制</text>';
+                    else if (p2Ctrl) html += '<text class="control-token" x="43.3" y="40" fill="#1d3557">● P2控制</text>';
+                }
+
+                var p1M = cell.units.filter(function (u) {return u.player === 1 && u.type === 'mizhuang';}).length;
+                var p1W = cell.units.filter(function (u) {return u.player === 1 && u.type === 'wuyong';}).length;
+                var p2M = cell.units.filter(function (u) {return u.player === 2 && u.type === 'mizhuang';}).length;
+                var p2W = cell.units.filter(function (u) {return u.player === 2 && u.type === 'wuyong';}).length;
+
+                var yOffset = 55;
+                if (p1M > 0 || p1W > 0) {
+                    html += '<text class="unit-text" x="43.3" y="' + yOffset + '" fill="#d90429">P1 [民:' + p1M + ' 武:' + p1W + ']</text>';
+                    yOffset += 14;
+                }
+                if (p2M > 0 || p2W > 0) {
+                    html += '<text class="unit-text" x="43.3" y="' + yOffset + '" fill="#03045e" font-weight="900">P2 [民:' + p2M + ' 武:' + p2W + ']</text>';
+                }
+
+                html += '</g>';
+                gridGroup.innerHTML += html;
+            });
+
+            updateUI();
+        }
+
+        function getCellLabel(cell) {
+            if (cell.type === 'base') return cell.owner === 1 ? 'P1主城' : 'P2主城';
+            if (cell.type === 'farm') return '農田';
+            if (cell.type === 'mine') return '金礦';
+            return '荒地';
+        }
+
+        function updateUI() {
+            document.getElementById('game-round-label').innerText = '第 ' + currentRound + ' 回合 (Round ' + currentRound + ')';
+            document.getElementById('current-player-turn').innerText = '當前行動: ' + (currentPlayer === 1 ? '玩家 1 (客家)' : '玩家 2 (圍頭)');
+            document.getElementById('action-points').innerText = remainingActions;
+
+            document.getElementById('p1-food').innerText = players[1].food;
+            document.getElementById('p1-gold').innerText = players[1].gold;
+            var p1Units = boardLayout.reduce(function (acc, c) {return acc + c.units.filter(function (u) {return u.player === 1;}).length;}, 0);
+            document.getElementById('p1-units').innerText = p1Units + '/12';
+
+            document.getElementById('p2-food').innerText = players[2].food;
+            document.getElementById('p2-gold').innerText = players[2].gold;
+            var p2Units = boardLayout.reduce(function (acc, c) {return acc + c.units.filter(function (u) {return u.player === 2;}).length;}, 0);
+            document.getElementById('p2-units').innerText = p2Units + '/12';
+        }
+
+        function handleHexClick(idx) {
+            var cell = boardLayout[idx];
+
+            if (selectedHex === null) {
+                var hasMyUnits = cell.units.some(function (u) {return u.player === currentPlayer;});
+                if (!hasMyUnits) {
+                    logMessage('該格沒有你的部隊！');
+                    return;
+                }
+
+                if (movedUnitsThisRound[idx]) {
+                    logMessage('⚠️ 此軍團今輪已經行動過一次，本回合無法再次移動！');
+                    return;
+                }
+
+                selectedHex = idx;
+                renderBoard();
+            } else {
+                if (selectedHex === idx) {
+                    cancelSelection();
+                    return;
+                }
+
+                var validMoves = getValidMoveRange(selectedHex);
+                if (validMoves.indexOf(idx) !== -1) {
+                    var fromCell = boardLayout[selectedHex];
+                    var myUnits = fromCell.units.filter(function (u) {return u.player === currentPlayer;});
+
+                    if (myUnits.length === 0) {
+                        logMessage('此格沒有你的部隊！');
+                        cancelSelection();
+                        return;
+                    }
+
+                    if (remainingActions <= 0) {
+                        logMessage('本回合行動點數已用完！');
+                        cancelSelection();
+                        return;
+                    }
+
+                    var targetCell = boardLayout[idx];
+                    var hasEnemy = targetCell.units.some(function (u) {return u.player !== currentPlayer;});
+                    if (hasEnemy && currentRoundEffects.noCombat) {
+                        alert('🧧 當前為【農曆新年】期間，嚴禁發動戰鬥！部隊無法進入敵方格子。');
+                        logMessage('🧧 農曆新年停戰令生效：無法進入 ' + targetCell.coord + '。');
+                        cancelSelection();
+                        return;
+                    }
+
+                    targetHex = idx;
+                    openSplitModal(myUnits);
+                } else {
+                    logMessage('距離太遠或不在合法移動範圍內！');
+                    cancelSelection();
+                }
+            }
+        }
+
+        function openSplitModal(myUnits) {
+            var mizhuangCount = myUnits.filter(function (u) {return u.type === 'mizhuang';}).length;
+            var wuyongCount = myUnits.filter(function (u) {return u.type === 'wuyong';}).length;
+
+            document.getElementById('split-desc').innerText = '從 ' + boardLayout[selectedHex].coord + ' 移動至 ' + boardLayout[targetHex].coord;
+
+            var rM = document.getElementById('range-mizhuang');
+            var rW = document.getElementById('range-wuyong');
+
+            rM.max = mizhuangCount; rM.value = mizhuangCount;
+            rW.max = wuyongCount; rW.value = wuyongCount;
+
+            updateSliderText();
+
+            // 確保精準顯示對應 modal
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('split-modal').style.display = 'block';
+            document.getElementById('combat-modal').style.display = 'none';
+            document.getElementById('resource-choice-modal').style.display = 'none';
+        }
+
+        function updateSliderText() {
+            document.getElementById('val-mizhuang').innerText = document.getElementById('range-mizhuang').value;
+            document.getElementById('val-wuyong').innerText = document.getElementById('range-wuyong').value;
+        }
+
+        function confirmSplitMove() {
+            var moveM = parseInt(document.getElementById('range-mizhuang').value);
+            var moveW = parseInt(document.getElementById('range-wuyong').value);
+
+            if (moveM === 0 && moveW === 0) {
+                alert('最少要選擇移動一個單位！');
+                return;
+            }
+
+            var origSelectedHex = selectedHex;
+            var fromCell = boardLayout[origSelectedHex];
+            var toCell = boardLayout[targetHex];
+
+            var movingUnits = [];
+            var stayUnits = fromCell.units.filter(function (u) {return u.player !== currentPlayer;});
+            var currentMyUnits = fromCell.units.filter(function (u) {return u.player === currentPlayer;});
+
+            for (var i = 0; i < moveM; i++) {
+                var idx = currentMyUnits.findIndex(function (u) {return u.type === 'mizhuang';});
+                if (idx !== -1) {movingUnits.push(currentMyUnits.splice(idx, 1)[0]);}
+            }
+            for (var i = 0; i < moveW; i++) {
+                var idx = currentMyUnits.findIndex(function (u) {return u.type === 'wuyong';});
+                if (idx !== -1) {movingUnits.push(currentMyUnits.splice(idx, 1)[0]);}
+            }
+            stayUnits = stayUnits.concat(currentMyUnits);
+
+            var enemyUnitsInTarget = toCell.units.filter(function (u) {return u.player !== currentPlayer;});
+
+            closeModal();
+
+            movedUnitsThisRound[targetHex] = true;
+            if (stayUnits.length > 0) {
+                movedUnitsThisRound[origSelectedHex] = true;
+            } else {
+                delete movedUnitsThisRound[origSelectedHex];
+            }
+
+            if (enemyUnitsInTarget.length > 0) {
+                if (currentRoundEffects.noCombat) {
+                    alert('🧧 當前為【農曆新年】期間，嚴禁發動戰鬥！部隊無法進攻敵方格子。');
+                    logMessage('🧧 農曆新年停戰令生效：無法對 ' + toCell.coord + ' 發動戰鬥！');
+                    cancelSelection();
+                    return;
+                }
+
+                logMessage('⚔️ 於 ' + toCell.coord + ' 遭遇敵軍！開片決戰！');
+                initCombat(origSelectedHex, targetHex, stayUnits, movingUnits, enemyUnitsInTarget);
+            } else {
+                if (toCell.units.length + movingUnits.length > 3) {
+                    alert('⚠️ 每格最多容納 3 個兵！移動失敗。');
+                    cancelSelection();
+                    return;
+                }
+                fromCell.units = stayUnits;
+                toCell.units = toCell.units.concat(movingUnits);
+                remainingActionCheck();
+                logMessage('部隊成功移動至 ' + toCell.coord);
+
+                checkBaseCapture(targetHex);
+                cancelSelection();
+            }
+        }
+
+        var combatData = null;
+        var combatRound = 1;
+
+        function initCombat(fromIdx, toIdx, stayUnits, attackers, defenders) {
+            combatRound = 1;
+            combatData = {
+                fromIdx: fromIdx,
+                toIdx: toIdx,
+                stayUnits: stayUnits,
+                attackers: attackers,
+                defenders: defenders
+            };
+
+            updateCombatDisplay();
+
+            document.getElementById('combat-round-indicator').innerText = `當前回合：第 ${combatRound} 輪`;
+            document.getElementById('atkDice').innerText = '-';
+            document.getElementById('atkTotal').innerText = '-';
+            document.getElementById('defDice').innerText = '-';
+            document.getElementById('defTotal').innerText = '-';
+            document.getElementById('combat-result').innerText = '首次相遇，請點擊按鈕進行本輪擲骰！';
+
+            document.getElementById('combat-button-area').innerHTML = '<button id="btn-roll-dice" onclick="executeManualD10Roll()" style="background: #e76f51; font-size: 1rem; padding: 10px; width:100%;">🎲 撳一下擲 D10 骰</button>';
+            document.getElementById('btn-close-combat').style.display = 'none';
+
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('split-modal').style.display = 'none';
+            document.getElementById('combat-modal').style.display = 'block';
+            document.getElementById('resource-choice-modal').style.display = 'none';
+        }
+
+        function killLowestUnit(unitList) {
+            var idx = unitList.findIndex(function (u) {return u.type === 'mizhuang';});
+            if (idx !== -1) {
+                unitList.splice(idx, 1);
+            } else {
+                idx = unitList.findIndex(function (u) {return u.type === 'wuyong';});
+                if (idx !== -1) {
+                    unitList.splice(idx, 1);
+                }
+            }
+        }
+
+        function getWuyongAttackBonus(attackerHasWuYong, defenderHasWuYong) {
+            if (attackerHasWuYong && !defenderHasWuYong) return 2;
+            else if (attackerHasWuYong && defenderHasWuYong) return 1;
+            else if (!attackerHasWuYong && defenderHasWuYong) return -1;
+            else return 0;
+        }
+
+        function updateCombatDisplay() {
+            var atkWuYong = combatData.attackers.filter(function (u) {return u.type === 'wuyong';}).length;
+            var atkMinZhuang = combatData.attackers.filter(function (u) {return u.type === 'mizhuang';}).length;
+            var defWuYong = combatData.defenders.filter(function (u) {return u.type === 'wuyong';}).length;
+            var defMinZhuang = combatData.defenders.filter(function (u) {return u.type === 'mizhuang';}).length;
+
+            document.getElementById('atkWuYong').innerText = atkWuYong;
+            document.getElementById('atkMinZhuang').innerText = atkMinZhuang;
+            document.getElementById('defWuYong').innerText = defWuYong;
+            document.getElementById('defMinZhuang').innerText = defMinZhuang;
+
+            var atkWeight = (atkWuYong * 2) + (atkMinZhuang * 1);
+            var defWeight = (defWuYong * 2) + (defMinZhuang * 1);
+
+            document.getElementById('atkWeight').innerText = atkWeight;
+            document.getElementById('defWeight').innerText = defWeight;
+
+            var chargeMod = getWuyongAttackBonus(atkWuYong > 0, defWuYong > 0);
+            document.getElementById('atkChargeMod').innerText = (chargeMod >= 0 ? '+' : '') + chargeMod;
+
+            var targetCell = boardLayout[combatData.toIdx];
+            var defIsBase = (targetCell.type === 'base' && targetCell.owner === (currentPlayer === 1 ? 2 : 1));
+            var atkIsBase = (targetCell.type === 'base' && targetCell.owner === currentPlayer);
+
+            document.getElementById('defBaseBuff').innerText = '+' + (defIsBase ? 2 : 0);
+            document.getElementById('atkBaseBuff').innerText = '+' + (atkIsBase ? 2 : 0);
+        }
+
+        function executeManualD10Roll() {
+            var atkDice = Math.floor(Math.random() * 10) + 1;
+            var defDice = Math.floor(Math.random() * 10) + 1;
+
+            var atkWuYong = combatData.attackers.filter(function (u) {return u.type === 'wuyong';}).length;
+            var atkMinZhuang = combatData.attackers.filter(function (u) {return u.type === 'mizhuang';}).length;
+            var defWuYong = combatData.defenders.filter(function (u) {return u.type === 'wuyong';}).length;
+            var defMinZhuang = combatData.defenders.filter(function (u) {return u.type === 'mizhuang';}).length;
+
+            var atkWeight = (atkWuYong * 2) + (atkMinZhuang * 1);
+            var defWeight = (defWuYong * 2) + (defMinZhuang * 1);
+
+            var chargeMod = getWuyongAttackBonus(atkWuYong > 0, defWuYong > 0);
+
+            var targetCell = boardLayout[combatData.toIdx];
+            var defIsBase = (targetCell.type === 'base' && targetCell.owner === (currentPlayer === 1 ? 2 : 1));
+            var atkIsBase = (targetCell.type === 'base' && targetCell.owner === currentPlayer);
+
+            var defBaseBuff = defIsBase ? 2 : 0;
+            var atkBaseBuff = atkIsBase ? 2 : 0;
+
+            var atkTotal = atkDice + atkWeight + chargeMod + atkBaseBuff;
+            var defTotal = defDice + defWeight + 0 + defBaseBuff;
+
+            document.getElementById('atkDice').innerText = atkDice;
+            document.getElementById('atkTotal').innerText = atkTotal;
+            document.getElementById('defDice').innerText = defDice;
+            document.getElementById('defTotal').innerText = defTotal;
+
+            let resultMessage = "";
+            let battleEnded = false;
+
+            if (atkTotal > defTotal) {
+                if (combatData.defenders.length > 0) {
+                    killLowestUnit(combatData.defenders);
+                }
+                resultMessage = `🔥 攻擊方第 ${combatRound} 輪獲勝！防守方民壯優先陣亡損失 1 個兵！`;
+                if (combatData.defenders.length === 0) {
+                    resultMessage += "<br>🎉 防守方全軍覆沒！陣地失守！";
+                    battleEnded = true;
+                }
+            } else if (defTotal > atkTotal) {
+                if (combatData.attackers.length > 0) {
+                    killLowestUnit(combatData.attackers);
+                }
+                resultMessage = `🛡️ 防守方第 ${combatRound} 輪獲勝！攻擊方民壯優先陣亡損失 1 個兵！`;
+                if (combatData.attackers.length === 0) {
+                    resultMessage += "<br>💥 攻擊方全軍覆沒！";
+                    battleEnded = true;
+                }
+            } else {
+                if (combatData.attackers.length > 0) killLowestUnit(combatData.attackers);
+                if (combatData.defenders.length > 0) killLowestUnit(combatData.defenders);
+
+                resultMessage = `⚖️ 平手！雙方各損失 1 個低種別士兵！`;
+                if (combatData.attackers.length === 0 || combatData.defenders.length === 0) {
+                    resultMessage += "<br>⚠️ 其中一方已全軍覆沒！";
+                    battleEnded = true;
+                }
+            }
+
+            updateCombatDisplay();
+            document.getElementById('combat-result').innerHTML = resultMessage;
+
+            if (battleEnded) {
+                applyFinalCombatResult();
+                document.getElementById('combat-button-area').innerHTML = '';
+                document.getElementById('btn-close-combat').style.display = 'inline-block';
+            } else {
+                combatRound++;
+                document.getElementById('combat-round-indicator').innerText = `當前回合：第 ${combatRound} 輪`;
+                document.getElementById('combat-button-area').innerHTML = `
+                <p style="font-size: 13px; margin: 8px 0; color: #adb5bd;">攻擊方請選擇下一步：</p>
+                <button onclick="continueD10Battle()" style="background: #0275d8; padding: 8px; margin: 4px 0;">繼續進攻（第 ${combatRound} 輪）</button>
+                <button onclick="retreatD10Battle()" style="background: #f0ad4e; padding: 8px; margin: 4px 0;">撤退返原位</button>
+            `;
+            }
+        }
+
+        function continueD10Battle() {
+            document.getElementById('combat-round-indicator').innerText = `當前回合：第 ${combatRound} 輪`;
+            document.getElementById('atkDice').innerText = '-';
+            document.getElementById('atkTotal').innerText = '-';
+            document.getElementById('defDice').innerText = '-';
+            document.getElementById('defTotal').innerText = '-';
+            document.getElementById('combat-result').innerText = `進入第 ${combatRound} 輪交鋒，請點擊擲骰！`;
+
+            document.getElementById('combat-button-area').innerHTML = '<button id="btn-roll-dice" onclick="executeManualD10Roll()" style="background: #e76f51; font-size: 1rem; padding: 10px; width:100%;">🎲 撳一下擲 D10 骰</button>';
+        }
+
+        function retreatD10Battle() {
+            var fromCell = boardLayout[combatData.fromIdx];
+            var toCell = boardLayout[combatData.toIdx];
+
+            fromCell.units = combatData.stayUnits.concat(combatData.attackers);
+            logMessage('🏃‍♂️ 攻擊方選擇主動撤退，安全返回出發格子！');
+
+            document.getElementById('combat-result').innerHTML = "🏃‍♂️ 攻擊方選擇主動撤退，安全返回原位！戰鬥結束。";
+            document.getElementById('combat-button-area').innerHTML = '';
+            document.getElementById('btn-close-combat').style.display = 'inline-block';
+
+            remainingActionCheck();
+        }
+
+        function applyFinalCombatResult() {
+            var fromCell = boardLayout[combatData.fromIdx];
+            var toCell = boardLayout[combatData.toIdx];
+
+            if (combatData.defenders.length === 0) {
+                logMessage('🎉 攻方成功全殲守方並攻克 ' + toCell.coord + '！');
+                toCell.units = combatData.attackers;
+                fromCell.units = combatData.stayUnits;
+            } else if (combatData.attackers.length === 0) {
+                logMessage('🛡️ 攻方全軍覆沒！守方成功堅守陣地。');
+                toCell.units = combatData.defenders;
+                fromCell.units = combatData.stayUnits;
+            } else {
+                toCell.units = combatData.defenders;
+                fromCell.units = combatData.stayUnits.concat(combatData.attackers);
+            }
+
+            remainingActionCheck();
+        }
+
+        function closeCombatModal() {
+            closeModal();
+            checkBaseCapture(combatData.toIdx);
+            cancelSelection();
+            renderBoard();
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('setup-modal').style.display = 'none';
+            document.getElementById('split-modal').style.display = 'none';
+            document.getElementById('combat-modal').style.display = 'none';
+            document.getElementById('resource-choice-modal').style.display = 'none';
+        }
+
+        function cancelSelection() {
+            selectedHex = null;
+            targetHex = null;
+            renderBoard();
+        }
+
+        function remainingActionCheck() {
+            remainingActions--;
+            if (remainingActions <= 0) {
+                logMessage('本回合行動點數已用完，請點擊「結束本回合行動」。');
+            }
+        }
+
+        function recruitUnit(type) {
+            if (currentRoundEffects.noRecruit) {
+                alert('⚠️ 本回合受【鴉片氾濫】影響，不可招募新兵！');
+                return;
+            }
+            var baseIdx = boardLayout.findIndex(function (c) {
+                return c.type === 'base' && c.owner === currentPlayer;
+            });
+
+            if (baseIdx === -1) {
+                alert('找不到你的主城！');
+                return;
+            }
+
+            var cell = boardLayout[baseIdx];
+            var cost = (type === 'wuyong') ? (3 - currentRoundEffects.wuyongDiscount) : 1;
+            var totalUnits = boardLayout.reduce(function (acc, c) {
+                return acc + c.units.filter(function (u) {return u.player === currentPlayer;}).length;
+            }, 0);
+
+            if (totalUnits >= 12) {
+                alert('⚠️ 已達到全場士兵上限 (12個)！');
+                return;
+            }
+
+            if (players[currentPlayer].gold < cost) {
+                alert('⚠️ 金錢不足！招募需要 ' + cost + ' 金。');
+                return;
+            }
+
+            if (cell.units.length >= 3) {
+                alert('⚠️ 主城格子已滿 (上限 3 兵)！');
+                return;
+            }
+
+            players[currentPlayer].gold -= cost;
+            cell.units.push({type: type, player: currentPlayer});
+
+            var unitTypeName = (type === 'wuyong' ? '武勇' : '民壯');
+            var recruitMsg = `玩家 ${currentPlayer} 成功於主城 ${cell.coord} 招募左 1 名【${unitTypeName}】！`;
+            logMessage('✅ ' + recruitMsg);
+
+            // 即時更新並 Keep 住顯示在上方常駐 Banner 嘅第二行
+            updateRecruitBanner(recruitMsg);
+
+            renderBoard();
+        }
+
+        var famineData = null;
+
+        function processTurnEndIncomeAndFamine() {
+            currentRound++;
+            currentPlayer = 1;
+
+            logMessage('🔔 進入第 ' + currentRound + ' 回合！');
+
+            [1, 2].forEach(function (pId) {
+                var p = players[pId];
+                var incomeFood = 0;
+                var incomeGold = 0;
+
+                boardLayout.forEach(function (cell, idx) {
+                    if (getResourceControl(idx, pId)) {
+                        if (cell.type === 'farm') incomeFood++;
+                        if (cell.type === 'mine') incomeGold++;
+                    }
+                });
+
+                p.food += incomeFood;
+                p.gold += incomeGold;
+                logMessage('【P' + pId + ' 結算】收成：獲得 ' + incomeFood + ' 糧食, ' + incomeGold + ' 金錢。');
+            });
+
+            var p1Needed = boardLayout.reduce(function (acc, c) {return acc + c.units.filter(function (u) {return u.player === 1;}).length;}, 0);
+            if (players[1].food >= p1Needed) {
+                players[1].food -= p1Needed;
+                logMessage('【P1 結算】成功支付維持費 ' + p1Needed + ' 糧。');
+                checkP2Famine();
+            } else {
+                var deficit1 = p1Needed - players[1].food;
+                players[1].food = 0;
+                logMessage('⚠️ 【P1 糧荒】缺乏 ' + deficit1 + ' 糧食！必須手動裁決餓死士兵。');
+                openFaminePanel(1, deficit1, checkP2Famine);
+            }
+        }
+
+        function checkP2Famine() {
+            var p2Needed = boardLayout.reduce(function (acc, c) {return acc + c.units.filter(function (u) {return u.player === 2;}).length;}, 0);
+            if (players[2].food >= p2Needed) {
+                players[2].food -= p2Needed;
+                logMessage('【P2 結算】成功支付維持費 ' + p2Needed + ' 糧。');
+                startResourceChoicePhase(1);
+            } else {
+                var deficit2 = p2Needed - players[2].food;
+                players[2].food = 0;
+                logMessage('⚠️ 【P2 糧荒】缺乏 ' + deficit2 + ' 糧食！必須手動裁決餓死士兵。');
+                openFaminePanel(2, deficit2, function () {
+                    startResourceChoicePhase(1);
+                });
+            }
+        }
+
+        function openFaminePanel(pId, deficit, callback) {
+            famineData = {pId: pId, deficit: deficit, callback: callback};
+            var panel = document.getElementById('famine-panel');
+            var title = document.getElementById('famine-title');
+
+            if (pId === 1) {
+                panel.style.borderRightColor = '#ff6b6b';
+                title.style.color = '#ff6b6b';
+            } else {
+                panel.style.borderRightColor = '#70a1ff';
+                title.style.color = '#70a1ff';
+            }
+
+            panel.style.display = 'flex';
+            renderFaminePanelContent();
+        }
+
+        function renderFaminePanelContent() {
+            var pId = famineData.pId;
+            var deficit = famineData.deficit;
+
+            document.getElementById('famine-desc').innerText =
+                '玩家 ' + pId + ' 糧食短缺！尚需餓死 ' + deficit + ' 個士兵。請在左側點擊遣散：';
+
+            var listContainer = document.getElementById('famine-list');
+            listContainer.innerHTML = '';
+            var btnBgColor = (pId === 1) ? '#d90429' : '#1d3557';
+
+            var hasUnits = false;
+            boardLayout.forEach(function (cell, cIdx) {
+                cell.units.forEach(function (u, uIdx) {
+                    if (u.player === pId) {
+                        hasUnits = true;
+                        var unitName = (u.type === 'wuyong') ? '武勇' : '民壯';
+                        var itemHtml = '<div class="famine-unit-item">' +
+                            '<span>📍 <strong>' + cell.coord + '</strong> [' + unitName + ']</span>' +
+                            '<button onclick="executeStarveUnit(' + cIdx + ', \'' + u.type + '\')" style="background:' + btnBgColor + '; width:auto; padding:4px 10px; margin:0;">遣散</button>' +
+                            '</div>';
+                        listContainer.innerHTML += itemHtml;
+                    }
+                });
+            });
+
+            if (!hasUnits) {
+                document.getElementById('famine-panel').style.display = 'none';
+                famineData.callback();
+            }
+        }
+
+        function executeStarveUnit(cellIdx, unitType) {
+            var pId = famineData.pId;
+            var cell = boardLayout[cellIdx];
+
+            var uIdx = cell.units.findIndex(function (u) {return u.player === pId && u.type === unitType;});
+            if (uIdx !== -1) {
+                cell.units.splice(uIdx, 1);
+                logMessage('💥 玩家 ' + pId + ' 於座標 ' + cell.coord + ' 遣散咗一名士兵。');
+                famineData.deficit--;
+
+                renderBoard();
+
+                if (famineData.deficit <= 0) {
+                    document.getElementById('famine-panel').style.display = 'none';
+                    famineData.callback();
+                } else {
+                    renderFaminePanelContent();
+                }
+            }
+        }
+
+        var currentChoicePlayer = 1;
+
+        function startResourceChoicePhase(pId) {
+            currentChoicePlayer = pId;
+            document.getElementById('resource-choice-title').innerText = `🌾 P${pId} (${pId === 1 ? '客家' : '圍頭'}) 選擇本局額外資源`;
+            document.getElementById('resource-choice-desc').innerText = '請選擇以下其中一項資源配置方案：';
+
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('combat-modal').style.display = 'none';
+            document.getElementById('split-modal').style.display = 'none';
+            document.getElementById('resource-choice-modal').style.display = 'block';
+        }
+
+        function selectResourceChoice(type) {
+            var p = players[currentChoicePlayer];
+            if (type === '2food') {
+                p.food += 2;
+                logMessage('【P' + currentChoicePlayer + ' 選擇】獲得 2 糧食。');
+            } else if (type === '1f1g') {
+                p.food += 1;
+                p.gold += 1;
+                logMessage('【P' + currentChoicePlayer + ' 選擇】獲得 1 糧食及 1 金錢。');
+            } else if (type === '2gold') {
+                p.gold += 2;
+                logMessage('【P' + currentChoicePlayer + ' 選擇】獲得 2 金錢。');
+            }
+
+            closeModal();
+
+            if (currentChoicePlayer === 1) {
+                startResourceChoicePhase(2);
+            } else {
+                triggerRoundEventCard(players, function () {
+                    finishTurnTransition();
+                });
+            }
+        }
+
+        function finishTurnTransition() {
+            logMessage('第 ' + currentRound + ' 回合行動階段開始，輪到玩家 1 行動。');
+            renderBoard();
+        }
+
+        function endTurn() {
+            cancelSelection();
+            closeModal();
+
+            movedUnitsThisRound = {};
+
+            if (currentPlayer === 1) {
+                currentPlayer = 2;
+                remainingActions = 3 + currentRoundEffects.actionPointMod;
+                logMessage('輪到 玩家 2 (圍頭) 執行行動。');
+                renderBoard();
+            } else {
+                // P2 行動完，檢查是否已達協議回合數
+                if (currentRound >= agreedRounds) {
+                    calculateFinalScore();
+                    return;
+                }
+                processTurnEndIncomeAndFamine();
+            }
+        }
+
+        function calculateFinalScore() {
+            var scores = {1: 0, 2: 0};
+            var unitCounts = {1: 0, 2: 0};
+            var details = {1: '', 2: ''};
+
+            [1, 2].forEach(function (pId) {
+                var p = players[pId];
+                var wuyongCount = 0;
+                var mizhuangCount = 0;
+
+                boardLayout.forEach(function (cell) {
+                    cell.units.forEach(function (u) {
+                        if (u.player === pId) {
+                            if (u.type === 'wuyong') wuyongCount++;
+                            else mizhuangCount++;
+                        }
+                    });
+                });
+
+                unitCounts[pId] = wuyongCount + mizhuangCount;
+                scores[pId] = (wuyongCount * 3) + (mizhuangCount * 1) + p.food + p.gold;
+
+                details[pId] = '武勇 ' + wuyongCount + '×3 + 民壯 ' + mizhuangCount + '×1 + 糧 ' + p.food + ' + 金 ' + p.gold;
+            });
+
+            var winner = 0;
+            if (scores[1] > scores[2]) winner = 1;
+            else if (scores[2] > scores[1]) winner = 2;
+            else {
+                if (unitCounts[1] > unitCounts[2]) winner = 1;
+                else if (unitCounts[2] > unitCounts[1]) winner = 2;
+                else winner = -1;
+            }
+
+            var msg = '🏆 遊戲結束（第 ' + agreedRounds + ' 回合）— 最終計分\n\n';
+            msg += 'P1 (客家)：' + details[1] + ' = 總分 ' + scores[1] + '\n';
+            msg += 'P2 (圍頭)：' + details[2] + ' = 總分 ' + scores[2] + '\n\n';
+
+            if (winner === 1) msg += '🎉 玩家 1 (客家) 獲勝！';
+            else if (winner === 2) msg += '🎉 玩家 2 (圍頭) 獲勝！';
+            else msg += '⚖️ 雙方平手！';
+
+            alert(msg);
+            logMessage('🏆 遊戲結束（第 ' + agreedRounds + ' 回合）— 最終計分');
+            logMessage('P1 總分：' + scores[1] + '；P2 總分：' + scores[2]);
+            if (winner === 1) logMessage('🎉 玩家 1 (客家) 獲勝！');
+            else if (winner === 2) logMessage('🎉 玩家 2 (圍頭) 獲勝！');
+            else logMessage('⚖️ 雙方平手！');
+        }
+
+        initGameMap();
+        renderBoard();
+        // 一開局強制顯示協議回合設定 modal
+        document.getElementById('modal-overlay').style.display = 'flex';
+        document.getElementById('setup-modal').style.display = 'block';
+        document.getElementById('split-modal').style.display = 'none';
+        document.getElementById('combat-modal').style.display = 'none';
+        document.getElementById('resource-choice-modal').style.display = 'none';
+    </script>
+</body>
+
+</html>
